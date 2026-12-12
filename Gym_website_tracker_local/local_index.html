@@ -10,6 +10,12 @@
     <div class="container">
         <h1>Gym Tracker</h1>
         
+        <section class="freestyle" id="freestyle">
+            <h2>Freestyle – Full Body</h2>
+            <p class="freestyle-hint">Every exercise, grouped by section. Tap one to log it &ndash; ticked ones are done this session.</p>
+            <div id="freestyleSections"></div>
+        </section>
+
         <div class="form-section">
  <!-- Exercise Form -->
 <form id="exerciseForm">
@@ -19,9 +25,6 @@
     <label for="exercise">Exercise:</label>
     <select id="exercise" required>
         <option value="" disabled selected>Select Exercise</option>
-        <option value="Squat">Squat</option>
-        <option value="Bench Press">Bench Press</option>
-        <option value="Deadlift">Deadlift</option>
         <option value="Add New Exercise">Add New Exercise</option>
     </select>
     <input type="text" id="newExercise" placeholder="Enter New Exercise" style="display:none;">

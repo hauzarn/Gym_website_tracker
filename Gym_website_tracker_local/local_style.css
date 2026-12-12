@@ -139,3 +139,78 @@ footer {
         padding: 10px 15px;
     }
 }
+
+/* Freestyle (Full Body) section */
+.freestyle {
+    background: #1e1e1e;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    margin-bottom: 20px;
+}
+
+.freestyle h2 {
+    margin-top: 0;
+}
+
+.freestyle-hint {
+    text-align: center;
+    color: #bbbbbb;
+    margin-top: -10px;
+}
+
+.freestyle-group {
+    border-top: 1px solid #333;
+    padding: 10px 0;
+}
+
+.freestyle-group summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.freestyle-count {
+    font-size: 14px;
+    font-weight: 400;
+    color: #7a7a7a;
+}
+
+.freestyle-group.has-done .freestyle-count {
+    color: #4caf50;
+}
+
+.freestyle-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+button.freestyle-chip {
+    background: #333;
+    box-shadow: none;
+    border: 1px solid #e62464;
+    padding: 8px 14px;
+    margin: 0;
+    font-size: 14px;
+}
+
+button.freestyle-chip:hover {
+    background: #e62464;
+    transform: none;
+    box-shadow: none;
+}
+
+button.freestyle-chip.done {
+    border-color: #4caf50;
+    color: #4caf50;
+}
+
+button.freestyle-chip.done:hover {
+    background: #4caf50;
+    color: #ffffff;
+}
