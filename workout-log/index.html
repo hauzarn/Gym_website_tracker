@@ -112,18 +112,7 @@ details.how li{margin:5px 0}
 .sync.ok::before{background:var(--done)}
 .sync.bad{border-color:var(--warn);color:var(--ink)}
 .sync.bad::before{background:var(--warn)}
-.tabs{grid-template-columns:repeat(6,1fr)}
-.freeintro{color:var(--muted);font-size:.9rem;margin:-4px 0 12px}
-.grp{margin:0 0 10px}
-.grp>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.grp>summary::-webkit-details-marker{display:none}
-.grp>summary b{font-family:var(--head);font-size:1.3rem;font-weight:700}
-.grp>summary b::before{content:"\25B8";display:inline-block;width:1em;color:var(--muted);transition:transform .2s}
-.grp[open]>summary b::before{transform:rotate(90deg)}
-.grp>summary span{font-size:.85rem;color:var(--muted);white-space:nowrap}
-.grp.has>summary{border-color:var(--done)}
-.grp.has>summary span{color:var(--done);font-weight:600}
-.grp[open]>summary{margin-bottom:10px}
+.tabs{grid-template-columns:repeat(5,1fr)}
 .loading{color:var(--muted);padding:30px 0;text-align:center}
 .hide{display:none!important}
 .prog{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.92rem;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -147,7 +136,11 @@ details.how li{margin:5px 0}
 .pinwrap input{width:100%;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--head);font-size:1.6rem;letter-spacing:.2em;text-align:center;margin-bottom:10px}
 .pinwrap .btn{width:100%}
 .pinerr{color:var(--warn);min-height:1.4em;margin-top:8px;font-size:.9rem}
-@media (prefers-reduced-motion:reduce){.bar,.grp>summary b::before{transition:none}}
+.swap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px;font-size:.82rem;color:var(--muted)}
+.swap select{font:inherit;font-size:.88rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%;flex:1 1 180px}
+.ex.is-alt{border-color:var(--accent)}
+.alt-tag{color:var(--accent)!important;font-weight:500!important}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
 </style>
 </head>
 <body>
@@ -170,6 +163,7 @@ details.how li{margin:5px 0}
         <li><strong>Warm up separately.</strong> Use the warm-up line on each main lift. Keep warm-ups light so they don’t tire you before the top set.</li>
         <li><strong>Rest at least 3 minutes</strong> between sets of the main lifts, longer for squats. Supersets alternate with 60 to 90 seconds between moves.</li>
         <li><strong>Starting weight:</strong> pick a load where set 1 gets no fewer than the goal minus 1. Adjust with + and − in week one.</li>
+        <li><strong>Machine taken?</strong> Use the swap menu on any exercise. Alternatives keep their own weights and history, and the pick sticks until you switch back.</li>
         <li><strong>Spotters only rack the bar</strong> if you fail. They never help with extra reps.</li>
       </ul>
     </details>
@@ -249,10 +243,87 @@ var DAYS = [
   ]}
 ];
 var INC = {bb:2.5, mc:2.5, db:2, pl:5};
-var FREE_TAB = 4, LOG_TAB = 5;
-// Freestyle: every exercise from the plan, grouped by section, for full-body days
-var FREE = {key:"freestyle", tab:"Free", name:"Freestyle full body"};
-var openGroups = {};
+// Alternatives if the primary machine or station is taken. Each keeps its own weights and history.
+var ALTS = {
+  squat:   [{id:"smith_squat", n:"Smith machine squat", t:"bb", w:60},
+            {id:"hack_squat", n:"Hack squat machine", t:"mc", w:80},
+            {id:"goblet_squat", n:"Goblet squat", s:"One dumbbell held at the chest", t:"db", w:24, wu:null}],
+  rdl:     [{id:"db_rdl", n:"Dumbbell Romanian deadlift", s:"Per dumbbell", t:"db", w:24},
+            {id:"pull_through", n:"Cable pull-through", t:"mc", w:30, wu:null}],
+  press:   [{id:"press_hack", n:"Hack squat machine", t:"mc", w:80},
+            {id:"bulgarian", n:"Bulgarian split squat", s:"Dumbbell in each hand, reps per leg", t:"db", w:12, d:.15},
+            {id:"press_goblet", n:"Goblet squat", s:"One dumbbell held at the chest", t:"db", w:24}],
+  lunge:   [{id:"rev_lunge", n:"Reverse lunges", s:"Dumbbell in each hand, reps per leg", t:"db", w:12, d:.15},
+            {id:"step_up", n:"Dumbbell step-ups", s:"Dumbbell in each hand, reps per leg", t:"db", w:10, d:.2},
+            {id:"smith_split", n:"Smith machine split squat", s:"Reps per leg", t:"bb", w:30}],
+  curl:    [{id:"lying_curl", n:"Lying leg curl", t:"mc", w:30},
+            {id:"ball_curl", n:"Swiss ball hamstring curl", t:"flat", f:"3 sets of 10 to 12", sets:3}],
+  calf:    [{id:"seated_calf", n:"Seated calf raise", t:"mc", w:40},
+            {id:"press_calf", n:"Leg press calf raise", t:"mc", w:100},
+            {id:"db_calf", n:"Single-leg dumbbell calf raise", s:"Reps per leg", t:"db", w:12, d:.15}],
+  row:     [{id:"db_row", n:"Single-arm dumbbell row", s:"Per arm", t:"db", w:24},
+            {id:"cs_row", n:"Chest-supported machine row", t:"mc", w:50},
+            {id:"tbar_row", n:"T-bar row", t:"bb", w:40}],
+  pulldown:[{id:"pullups", n:"Pull-ups", s:"Use the assisted machine if you need it", t:"flat", f:"3 sets of as many as possible", sets:3},
+            {id:"sa_pulldown", n:"Single-arm cable pulldown", s:"Per arm", t:"mc", w:25, wu:null}],
+  crow:    [{id:"machine_row", n:"Seated machine row", t:"mc", w:50},
+            {id:"crow_db", n:"Single-arm dumbbell row", s:"Per arm", t:"db", w:20},
+            {id:"inv_row", n:"Inverted row", s:"Under a Smith bar or racked barbell", t:"flat", f:"3 sets of as many as possible", sets:3}],
+  bext:    [{id:"good_morning", n:"Barbell good morning", t:"bb", w:30, d:.1},
+            {id:"superman", n:"Superman hold", t:"flat", f:"3 sets of 12, hold 2 seconds at the top", sets:3}],
+  bbcurl:  [{id:"bc_ez", n:"EZ-bar curl", t:"bb", w:20},
+            {id:"db_curl", n:"Dumbbell curl", s:"Per dumbbell", t:"db", w:12, d:.15},
+            {id:"cable_curl", n:"Cable curl", t:"mc", w:25}],
+  hammer:  [{id:"rope_hammer", n:"Rope hammer curl", t:"mc", w:25, d:.1},
+            {id:"cross_hammer", n:"Cross-body hammer curl", s:"Per dumbbell", t:"db", w:12}],
+  bench:   [{id:"db_bench", n:"Dumbbell bench press", s:"Per dumbbell", t:"db", w:24, d:.1, r:[6,8,10]},
+            {id:"chest_press", n:"Machine chest press", t:"mc", w:60, d:.1, r:[6,8,10]},
+            {id:"smith_bench", n:"Smith machine bench press", t:"bb", w:50}],
+  incline: [{id:"incline_bb", n:"Incline barbell bench press", t:"bb", w:45, d:.05, r:[8,9,10]},
+            {id:"incline_machine", n:"Incline machine press", t:"mc", w:45}],
+  cgbench: [{id:"smith_cg", n:"Smith machine close-grip press", t:"bb", w:40},
+            {id:"dips", n:"Dips", s:"Use the assisted machine if you need it", t:"flat", f:"3 sets of as many as possible", sets:3},
+            {id:"diamond", n:"Diamond push-ups", t:"flat", f:"3 sets of as many as possible", sets:3}],
+  fly:     [{id:"pec_deck", n:"Pec deck", t:"mc", w:40, d:.1},
+            {id:"db_fly", n:"Dumbbell fly", s:"Per dumbbell", t:"db", w:12, d:.15}],
+  push:    [{id:"bar_push", n:"Straight-bar pushdown", t:"mc", w:30},
+            {id:"kickback", n:"Dumbbell kickback", s:"Per dumbbell", t:"db", w:8, d:.25},
+            {id:"bench_dips", n:"Bench dips", t:"flat", f:"3 sets of 12 to 15", sets:3}],
+  plank:   [{id:"dead_bug", n:"Dead bug", t:"flat", f:"3 sets of 10 per side", sets:3},
+            {id:"ab_wheel", n:"Ab wheel rollout", t:"flat", f:"3 sets of 8 to 10", sets:3}],
+  ohp:     [{id:"db_ohp", n:"Seated dumbbell press", s:"Per dumbbell", t:"db", w:16, d:.1, r:[6,8,10]},
+            {id:"machine_ohp", n:"Machine shoulder press", t:"mc", w:40, d:.1, r:[6,8,10]},
+            {id:"smith_ohp", n:"Smith machine overhead press", t:"bb", w:35}],
+  lat:     [{id:"cable_lat", n:"Cable lateral raise", s:"Per side", t:"mc", w:10, d:.25},
+            {id:"machine_lat", n:"Machine lateral raise", t:"mc", w:25, d:.1}],
+  face:    [{id:"rear_fly", n:"Dumbbell rear delt fly", s:"Per dumbbell", t:"db", w:8, d:.25},
+            {id:"rev_pec", n:"Reverse pec deck", t:"mc", w:30},
+            {id:"band_pull", n:"Band pull-apart", t:"flat", f:"3 sets of 15 to 20", sets:3}],
+  shrug:   [{id:"bb_shrug", n:"Barbell shrug", t:"bb", w:60},
+            {id:"smith_shrug", n:"Smith machine shrug", t:"bb", w:60}],
+  ez:      [{id:"ez_db", n:"Dumbbell curl", s:"Superset with the next move", t:"db", w:12, d:.15},
+            {id:"ez_cable", n:"Cable curl", s:"Superset with the next move", t:"mc", w:25}],
+  ohext:   [{id:"cable_ohext", n:"Cable overhead extension", s:"Rope attachment", t:"mc", w:20},
+            {id:"skull", n:"EZ-bar skull crusher", t:"bb", w:20}],
+  knee:    [{id:"captain", n:"Captain’s chair knee raise", t:"flat", f:"3 sets of 12", sets:3},
+            {id:"leg_raise", n:"Lying leg raise", t:"flat", f:"3 sets of 12", sets:3}]
+};
+function mkAlt(slot, a){
+  var v = {id:a.id, n:a.n, t:a.t, s:a.s, slot:slot.id, primaryName:slot.n};
+  if(a.t === "flat"){ v.f = a.f; v.sets = a.sets || 3; return v; }
+  v.w = a.w; v.d = a.d != null ? a.d : (slot.d || .1); v.g = slot.g || (a.r ? a.r[0] : 10); v.r = a.r || slot.r || [10,12,15];
+  if(a.wu !== undefined){ if(a.wu) v.wu = a.wu; } else if(slot.wu) v.wu = slot.wu;
+  return v;
+}
+function variants(slot){ return [slot].concat((ALTS[slot.id] || []).map(function(a){ return mkAlt(slot, a); })); }
+function active(slot){
+  var want = state.alt && state.alt[slot.id];
+  if(!want) return slot;
+  var vs = variants(slot);
+  for(var i=0;i<vs.length;i++) if(vs[i].id === want) return vs[i];
+  return slot;
+}
+var LOG_TAB = 4;
 var K_PIN = "wl-pin", K_STATE = "wl-state-v1", K_DIRTY = "wl-state-dirty", K_PEND = "wl-pending-v1", K_SESS = "wl-sessions-v1";
 var state = blank();
 var sessions = [], pending = [];
@@ -264,15 +335,14 @@ function lset(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
 function ldel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 function ljson(k, dflt){ try{ var r = localStorage.getItem(k); return r ? JSON.parse(r) : dflt; }catch(e){ return dflt; } }
 
-function blank(){ return {w:{}, log:{}, last:{}, tab:0, deload:false}; }
+function blank(){ return {w:{}, log:{}, last:{}, alt:{}, tab:0, deload:false}; }
 function applyState(s){
   if(!s || typeof s !== "object") return;
-  state.w = s.w || {}; state.log = s.log || {}; state.last = s.last || {};
+  state.w = s.w || {}; state.log = s.log || {}; state.last = s.last || {}; state.alt = s.alt || {};
   state.tab = typeof s.tab === "number" ? s.tab : 0; state.deload = !!s.deload;
-  if(s.v !== 2 && state.tab === 4) state.tab = LOG_TAB;
   if(state.tab < 0 || state.tab > LOG_TAB) state.tab = 0;
 }
-function payload(){ return JSON.parse(JSON.stringify({v:2, w:state.w, log:state.log, last:state.last, tab:state.tab, deload:state.deload})); }
+function payload(){ return JSON.parse(JSON.stringify({w:state.w, log:state.log, last:state.last, alt:state.alt, tab:state.tab, deload:state.deload})); }
 function localSave(){ lset(K_STATE, JSON.stringify(payload())); }
 
 function setSync(text, cls){ var s = document.getElementById("sync"); s.textContent = text; s.className = "sync" + (cls ? " " + cls : ""); }
@@ -402,20 +472,17 @@ function el(tag, cls, html){ var e = document.createElement(tag); if(cls) e.clas
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function nSets(ex){ return ex.t === "flat" ? ex.sets : ex.r.length; }
 function getLog(ex){ if(!state.log[ex.id]) state.log[ex.id] = []; return state.log[ex.id]; }
-function findEx(id){ for(var d=0; d<DAYS.length; d++) for(var i=0;i<DAYS[d].ex.length;i++) if(DAYS[d].ex[i].id === id) return DAYS[d].ex[i]; return null; }
+function findEx(id){ for(var d=0; d<DAYS.length; d++) for(var i=0;i<DAYS[d].ex.length;i++){ var vs = variants(DAYS[d].ex[i]); for(var k=0;k<vs.length;k++) if(vs[k].id === id) return vs[k]; } return null; }
 
-function allEx(){ return DAYS.reduce(function(a, d){ return a.concat(d.ex); }, []); }
-function dayEx(d){ return d === FREE_TAB ? allEx() : DAYS[d].ex; }
-function countEx(list){
+function countDay(d){
   var total = 0, done = 0;
-  list.forEach(function(ex){ var lg = state.log[ex.id] || []; for(var i=0;i<nSets(ex);i++){ total++; if(lg[i]) done++; } });
+  DAYS[d].ex.forEach(function(slot){ var ex = active(slot); var lg = state.log[ex.id] || []; for(var i=0;i<nSets(ex);i++){ total++; if(lg[i]) done++; } });
   return {total:total, done:done};
 }
-function countDay(d){ return countEx(dayEx(d)); }
 
 function renderTabs(){
   var tabs = document.getElementById("tabs"); tabs.innerHTML = "";
-  DAYS.concat([FREE, {tab:"Log"}]).forEach(function(day, i){
+  DAYS.concat([{tab:"Log"}]).forEach(function(day, i){
     var sub;
     if(i === LOG_TAB) sub = sessions.length + (sessions.length === 1 ? " session" : " sessions");
     else { var c = countDay(i); sub = c.done + "/" + c.total; }
@@ -425,16 +492,7 @@ function renderTabs(){
     tabs.appendChild(b);
   });
 }
-function updateDayCount(){
-  var c = countDay(state.tab), s = document.getElementById("daycount"); if(s) s.textContent = c.done + " of " + c.total + " sets logged";
-  if(state.tab === FREE_TAB) DAYS.forEach(paintGroup);
-}
-function paintGroup(d){
-  var g = document.getElementById("grp-" + d.key); if(!g) return;
-  var c = countEx(d.ex);
-  g.classList.toggle("has", c.done > 0);
-  g.querySelector("summary span").textContent = c.done + "/" + c.total + " sets";
-}
+function updateDayCount(){ var c = countDay(state.tab), s = document.getElementById("daycount"); if(s) s.textContent = c.done + " of " + c.total + " sets logged"; }
 
 function statusFor(ex){
   if(ex.t === "flat") return {cls:"", html:""};
@@ -455,13 +513,29 @@ function renderDay(){
   var cnt = el("span", null, c.done + " of " + c.total + " sets logged"); cnt.id = "daycount";
   head.appendChild(cnt); main.appendChild(head);
 
-  day.ex.forEach(function(ex){ main.appendChild(exCard(ex)); paintStatus(ex); });
-}
-
-function exCard(ex){
-    var card = el("section", "ex"), top = el("div", "extop");
-    top.appendChild(el("h3", null, esc(ex.n) + (ex.s ? '<span class="sub">' + esc(ex.s) + "</span>" : "")));
+  day.ex.forEach(function(slot){
+    var ex = active(slot);
+    var card = el("section", "ex" + (ex.slot ? " is-alt" : "")), top = el("div", "extop");
+    top.appendChild(el("h3", null, esc(ex.n) + (ex.slot ? '<span class="sub alt-tag">Instead of ' + esc(ex.primaryName) + "</span>" : "") + (ex.s ? '<span class="sub">' + esc(ex.s) + "</span>" : "")));
     card.appendChild(top);
+    var vs = variants(slot);
+    if(vs.length > 1){
+      var sw = el("label", "swap"), sel = document.createElement("select");
+      sw.appendChild(el("span", null, "Machine taken? Swap to"));
+      vs.forEach(function(v, k){
+        var o = document.createElement("option"); o.value = v.id;
+        o.textContent = v.n + (k === 0 ? " (planned)" : "");
+        if(v.id === ex.id) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.setAttribute("aria-label", "Exercise choice for " + slot.n);
+      sel.addEventListener("change", function(){
+        if(sel.value === slot.id) delete state.alt[slot.id]; else state.alt[slot.id] = sel.value;
+        persist(); render();
+      });
+      sw.appendChild(sel);
+      card.appendChild(sw);
+    }
     var lg = getLog(ex);
 
     if(ex.t === "flat"){
@@ -476,7 +550,7 @@ function exCard(ex){
           fr.appendChild(b);
         })(j);
       }
-      card.appendChild(fr); return card;
+      card.appendChild(fr); main.appendChild(card); return;
     }
 
     var inc = INC[ex.t], st = el("div", "stepper");
@@ -514,25 +588,7 @@ function exCard(ex){
     });
     card.appendChild(sets);
     var stb = el("div", "status"); stb.id = "st-" + ex.id; stb.setAttribute("aria-live","polite");
-    card.appendChild(stb); return card;
-}
-
-function renderFree(){
-  var c = countDay(FREE_TAB), main = document.getElementById("day");
-  main.innerHTML = "";
-  var head = el("div", "dayhead");
-  head.appendChild(el("h2", null, FREE.name));
-  var cnt = el("span", null, c.done + " of " + c.total + " sets logged"); cnt.id = "daycount";
-  head.appendChild(cnt); main.appendChild(head);
-  main.appendChild(el("p", "freeintro", "Every exercise in the plan, by section. Open the sections you want, log what you do, then tap Finish session. Weights and progress are shared with the plan days."));
-  DAYS.forEach(function(d){
-    var g = el("details", "grp"); g.id = "grp-" + d.key; g.open = !!openGroups[d.key];
-    var sum = el("summary"); sum.appendChild(el("b", null, esc(d.name))); sum.appendChild(el("span"));
-    g.appendChild(sum);
-    g.addEventListener("toggle", function(){ openGroups[d.key] = g.open; });
-    d.ex.forEach(function(ex){ g.appendChild(exCard(ex)); });
-    main.appendChild(g); paintGroup(d);
-    d.ex.forEach(paintStatus);
+    card.appendChild(stb); main.appendChild(card); paintStatus(ex);
   });
 }
 
@@ -581,7 +637,8 @@ function renderLog(){
     });
     if(Object.keys(first).length){
       var pc = el("section", "ex"); var h = el("h3", null, "Top set progress"); h.style.margin = "0 0 4px"; pc.appendChild(h);
-      DAYS.forEach(function(d){ d.ex.forEach(function(ex){
+      var allVars = []; DAYS.forEach(function(d){ d.ex.forEach(function(slot){ allVars = allVars.concat(variants(slot)); }); });
+      allVars.forEach(function(ex){
         if(!first[ex.id]) return;
         var f = first[ex.id], l = latest[ex.id], dw = Math.round((l.w - f.w)*10)/10;
         var row = el("div", "prog");
@@ -589,7 +646,7 @@ function renderLog(){
         row.appendChild(el("div", "dl" + (dw > 0 ? " pos" : ""), (dw > 0 ? "+" : "") + fmt(dw) + " kg"));
         row.appendChild(el("div", "det", "Started " + fmt(f.w) + " kg × " + f.r + ", now " + fmt(l.w) + " kg × " + l.r));
         pc.appendChild(row);
-      }); });
+      });
       main.appendChild(pc);
     }
 
@@ -628,7 +685,7 @@ function render(){
   var isLog = state.tab === LOG_TAB;
   document.getElementById("trainbits").classList.toggle("hide", isLog);
   document.getElementById("trainfoot").classList.toggle("hide", isLog);
-  if(isLog) renderLog(); else if(state.tab === FREE_TAB) renderFree(); else renderDay();
+  if(isLog) renderLog(); else renderDay();
   document.getElementById("deload").checked = state.deload;
   document.getElementById("deloadbox").classList.toggle("on", state.deload);
 }
@@ -637,13 +694,14 @@ document.getElementById("deload").addEventListener("change", function(e){ state.
 
 document.getElementById("finish").addEventListener("click", function(){
   if(!ready || state.tab === LOG_TAB) return;
-  var day = state.tab === FREE_TAB ? {key:FREE.key, name:FREE.name, ex:allEx()} : DAYS[state.tab], entries = [], ups = [], toast = document.getElementById("toast");
-  day.ex.forEach(function(ex){
+  var day = DAYS[state.tab], entries = [], ups = [], toast = document.getElementById("toast");
+  day.ex.forEach(function(slot){
+    var ex = active(slot);
     var lg = state.log[ex.id] || [];
     if(!lg.some(function(x){ return x; })) return;
-    if(ex.t === "flat"){ entries.push({id:ex.id, n:ex.n, flat:true, done:lg.filter(Boolean).length, of:ex.sets}); return; }
+    if(ex.t === "flat"){ entries.push({id:ex.id, slot:slot.id, n:ex.n, flat:true, done:lg.filter(Boolean).length, of:ex.sets}); return; }
     var up = !state.deload && lg[0] >= ex.g;
-    entries.push({id:ex.id, n:ex.n, ws:setWeights(ex), reps:ex.r.map(function(_, i){ return lg[i] || 0; }), goal:ex.g, up:up});
+    entries.push({id:ex.id, slot:slot.id, n:ex.n, ws:setWeights(ex), reps:ex.r.map(function(_, i){ return lg[i] || 0; }), goal:ex.g, up:up});
     if(up) ups.push(ex.n);
   });
   if(!entries.length){ toast.textContent = "Nothing logged yet. Type your reps on each set first."; return; }
