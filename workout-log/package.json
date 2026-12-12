@@ -2,7 +2,12 @@
   "name": "workout-log",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node test/check.mjs"
+  },
   "dependencies": {
     "@neondatabase/serverless": "1.0.0"
   }
