@@ -112,7 +112,18 @@ details.how li{margin:5px 0}
 .sync.ok::before{background:var(--done)}
 .sync.bad{border-color:var(--warn);color:var(--ink)}
 .sync.bad::before{background:var(--warn)}
-.tabs{grid-template-columns:repeat(5,1fr)}
+.tabs{grid-template-columns:repeat(6,1fr)}
+.freeintro{color:var(--muted);font-size:.9rem;margin:-4px 0 12px}
+.grp{margin:0 0 10px}
+.grp>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary b{font-family:var(--head);font-size:1.3rem;font-weight:700}
+.grp>summary b::before{content:"\25B8";display:inline-block;width:1em;color:var(--muted);transition:transform .2s}
+.grp[open]>summary b::before{transform:rotate(90deg)}
+.grp>summary span{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.grp.has>summary{border-color:var(--done)}
+.grp.has>summary span{color:var(--done);font-weight:600}
+.grp[open]>summary{margin-bottom:10px}
 .loading{color:var(--muted);padding:30px 0;text-align:center}
 .hide{display:none!important}
 .prog{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.92rem;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -140,7 +151,7 @@ details.how li{margin:5px 0}
 .swap select{font:inherit;font-size:.88rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%;flex:1 1 180px}
 .ex.is-alt{border-color:var(--accent)}
 .alt-tag{color:var(--accent)!important;font-weight:500!important}
-@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+@media (prefers-reduced-motion:reduce){.bar,.grp>summary b::before{transition:none}}
 </style>
 </head>
 <body>
@@ -323,7 +334,10 @@ function active(slot){
   for(var i=0;i<vs.length;i++) if(vs[i].id === want) return vs[i];
   return slot;
 }
-var LOG_TAB = 4;
+var FREE_TAB = 4, LOG_TAB = 5;
+// Freestyle: every exercise from the plan, grouped by section, for full-body days
+var FREE = {key:"freestyle", tab:"Free", name:"Freestyle full body"};
+var openGroups = {};
 var K_PIN = "wl-pin", K_STATE = "wl-state-v1", K_DIRTY = "wl-state-dirty", K_PEND = "wl-pending-v1", K_SESS = "wl-sessions-v1";
 var state = blank();
 var sessions = [], pending = [];
@@ -340,9 +354,10 @@ function applyState(s){
   if(!s || typeof s !== "object") return;
   state.w = s.w || {}; state.log = s.log || {}; state.last = s.last || {}; state.alt = s.alt || {};
   state.tab = typeof s.tab === "number" ? s.tab : 0; state.deload = !!s.deload;
+  if(s.v !== 2 && state.tab === 4) state.tab = LOG_TAB;
   if(state.tab < 0 || state.tab > LOG_TAB) state.tab = 0;
 }
-function payload(){ return JSON.parse(JSON.stringify({w:state.w, log:state.log, last:state.last, alt:state.alt, tab:state.tab, deload:state.deload})); }
+function payload(){ return JSON.parse(JSON.stringify({v:2, w:state.w, log:state.log, last:state.last, alt:state.alt, tab:state.tab, deload:state.deload})); }
 function localSave(){ lset(K_STATE, JSON.stringify(payload())); }
 
 function setSync(text, cls){ var s = document.getElementById("sync"); s.textContent = text; s.className = "sync" + (cls ? " " + cls : ""); }
@@ -474,15 +489,18 @@ function nSets(ex){ return ex.t === "flat" ? ex.sets : ex.r.length; }
 function getLog(ex){ if(!state.log[ex.id]) state.log[ex.id] = []; return state.log[ex.id]; }
 function findEx(id){ for(var d=0; d<DAYS.length; d++) for(var i=0;i<DAYS[d].ex.length;i++){ var vs = variants(DAYS[d].ex[i]); for(var k=0;k<vs.length;k++) if(vs[k].id === id) return vs[k]; } return null; }
 
-function countDay(d){
+function allEx(){ return DAYS.reduce(function(a, d){ return a.concat(d.ex); }, []); }
+function dayEx(d){ return d === FREE_TAB ? allEx() : DAYS[d].ex; }
+function countEx(slots){
   var total = 0, done = 0;
-  DAYS[d].ex.forEach(function(slot){ var ex = active(slot); var lg = state.log[ex.id] || []; for(var i=0;i<nSets(ex);i++){ total++; if(lg[i]) done++; } });
+  slots.forEach(function(slot){ var ex = active(slot); var lg = state.log[ex.id] || []; for(var i=0;i<nSets(ex);i++){ total++; if(lg[i]) done++; } });
   return {total:total, done:done};
 }
+function countDay(d){ return countEx(dayEx(d)); }
 
 function renderTabs(){
   var tabs = document.getElementById("tabs"); tabs.innerHTML = "";
-  DAYS.concat([{tab:"Log"}]).forEach(function(day, i){
+  DAYS.concat([FREE, {tab:"Log"}]).forEach(function(day, i){
     var sub;
     if(i === LOG_TAB) sub = sessions.length + (sessions.length === 1 ? " session" : " sessions");
     else { var c = countDay(i); sub = c.done + "/" + c.total; }
@@ -492,7 +510,16 @@ function renderTabs(){
     tabs.appendChild(b);
   });
 }
-function updateDayCount(){ var c = countDay(state.tab), s = document.getElementById("daycount"); if(s) s.textContent = c.done + " of " + c.total + " sets logged"; }
+function updateDayCount(){
+  var c = countDay(state.tab), s = document.getElementById("daycount"); if(s) s.textContent = c.done + " of " + c.total + " sets logged";
+  if(state.tab === FREE_TAB) DAYS.forEach(paintGroup);
+}
+function paintGroup(d){
+  var g = document.getElementById("grp-" + d.key); if(!g) return;
+  var c = countEx(d.ex);
+  g.classList.toggle("has", c.done > 0);
+  g.querySelector("summary span").textContent = c.done + "/" + c.total + " sets";
+}
 
 function statusFor(ex){
   if(ex.t === "flat") return {cls:"", html:""};
@@ -513,7 +540,10 @@ function renderDay(){
   var cnt = el("span", null, c.done + " of " + c.total + " sets logged"); cnt.id = "daycount";
   head.appendChild(cnt); main.appendChild(head);
 
-  day.ex.forEach(function(slot){
+  day.ex.forEach(function(slot){ main.appendChild(exCard(slot)); paintStatus(active(slot)); });
+}
+
+function exCard(slot){
     var ex = active(slot);
     var card = el("section", "ex" + (ex.slot ? " is-alt" : "")), top = el("div", "extop");
     top.appendChild(el("h3", null, esc(ex.n) + (ex.slot ? '<span class="sub alt-tag">Instead of ' + esc(ex.primaryName) + "</span>" : "") + (ex.s ? '<span class="sub">' + esc(ex.s) + "</span>" : "")));
@@ -550,7 +580,7 @@ function renderDay(){
           fr.appendChild(b);
         })(j);
       }
-      card.appendChild(fr); main.appendChild(card); return;
+      card.appendChild(fr); return card;
     }
 
     var inc = INC[ex.t], st = el("div", "stepper");
@@ -588,7 +618,25 @@ function renderDay(){
     });
     card.appendChild(sets);
     var stb = el("div", "status"); stb.id = "st-" + ex.id; stb.setAttribute("aria-live","polite");
-    card.appendChild(stb); main.appendChild(card); paintStatus(ex);
+    card.appendChild(stb); return card;
+}
+
+function renderFree(){
+  var c = countDay(FREE_TAB), main = document.getElementById("day");
+  main.innerHTML = "";
+  var head = el("div", "dayhead");
+  head.appendChild(el("h2", null, FREE.name));
+  var cnt = el("span", null, c.done + " of " + c.total + " sets logged"); cnt.id = "daycount";
+  head.appendChild(cnt); main.appendChild(head);
+  main.appendChild(el("p", "freeintro", "Every exercise in the plan, by section. Open the sections you want, log what you do, then tap Finish session. Weights, swaps and progress are shared with the plan days."));
+  DAYS.forEach(function(d){
+    var g = el("details", "grp"); g.id = "grp-" + d.key; g.open = !!openGroups[d.key];
+    var sum = el("summary"); sum.appendChild(el("b", null, esc(d.name))); sum.appendChild(el("span"));
+    g.appendChild(sum);
+    g.addEventListener("toggle", function(){ openGroups[d.key] = g.open; });
+    d.ex.forEach(function(slot){ g.appendChild(exCard(slot)); });
+    main.appendChild(g); paintGroup(d);
+    d.ex.forEach(function(slot){ paintStatus(active(slot)); });
   });
 }
 
@@ -685,7 +733,7 @@ function render(){
   var isLog = state.tab === LOG_TAB;
   document.getElementById("trainbits").classList.toggle("hide", isLog);
   document.getElementById("trainfoot").classList.toggle("hide", isLog);
-  if(isLog) renderLog(); else renderDay();
+  if(isLog) renderLog(); else if(state.tab === FREE_TAB) renderFree(); else renderDay();
   document.getElementById("deload").checked = state.deload;
   document.getElementById("deloadbox").classList.toggle("on", state.deload);
 }
@@ -694,7 +742,7 @@ document.getElementById("deload").addEventListener("change", function(e){ state.
 
 document.getElementById("finish").addEventListener("click", function(){
   if(!ready || state.tab === LOG_TAB) return;
-  var day = DAYS[state.tab], entries = [], ups = [], toast = document.getElementById("toast");
+  var day = state.tab === FREE_TAB ? {key:FREE.key, name:FREE.name, ex:allEx()} : DAYS[state.tab], entries = [], ups = [], toast = document.getElementById("toast");
   day.ex.forEach(function(slot){
     var ex = active(slot);
     var lg = state.log[ex.id] || [];
