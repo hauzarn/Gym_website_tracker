@@ -11,32 +11,19 @@
 </head>
 <body> <!-- body of the website, includes the form and buttons-->
     <h1>Gym Exercise Tracker</h1>
+    <section class="freestyle" id="freestyle">
+        <h2>Freestyle – Full Body</h2>
+        <p class="freestyle-hint">Every exercise, grouped by section. Tap one to log it &ndash; ticked ones are done this session.</p>
+        <div id="freestyleSections"></div>
+    </section>
+
     <form id="exerciseForm">
         <label for="day">Day:</label>
         <input type="date" id="day" name="day" required>
 
         <label for="exercise">Exercise:</label>
         <select id="exercise" name="exercise" required>
-            <option value="Running">Running</option>
-            <option value="Pectoral">Pectoral</option>
-            <option value="Dip">Dip</option>
-            <option value="Bench Press">Bench Press</option>
-            <option value="Seated Calf">Seated Calf</option>
-            <option value="Leg Extension">Leg Extension</option>
-            <option value="Squats">Squats</option>
-            <option value="Lunge">Lunge</option>
-            <option value="Low Row">Low Row</option>
-            <option value="Hacklift">Hacklift</option>
-            <option value="Arms">Arms</option>
-            <option value="Shoulder Press">Shoulder Press</option>
-            <option value="Chest Press">Chest Press</option>
-            <option value="Pull Up">Pull Up</option>
-            <option value="T Bar Rowing">T Bar Rowing</option>
-            <option value="LAT">LAT</option>
-            <option value="Angled Leg Press">Angled Leg Press</option>
-            <option value="Bicycle">Bicycle</option>
-            <option value="Leg Press">Leg Press</option>
-            <option value="Low Row">Low Row</option>
+            <option value="" disabled selected>Select Exercise</option>
             <option value="Add New Exercise">Add New Exercise...</option>
         </select>
         <input type="text" id="newExercise" name="newExercise" placeholder="New Exercise" style="display: none;">
