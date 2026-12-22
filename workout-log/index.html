@@ -157,7 +157,7 @@ details.how li{margin:5px 0}
 <body>
 <div class="wrap">
   <header>
-    <h1>Four-day bulk, reverse pyramid</h1>
+    <h1>Upper/lower bulk, reverse pyramid</h1>
     <p>Heaviest set first, then drop the weight and go for more reps. Type the reps you actually got on each set, then tap Finish session to record it.</p>
     <p class="sync hide" id="sync" role="status"></p>
   </header>
@@ -168,6 +168,7 @@ details.how li{margin:5px 0}
     <details class="how">
       <summary>How reverse pyramid works</summary>
       <ul>
+        <li><strong>Every muscle twice a week.</strong> Monday and Thursday train legs and core; Tuesday and Friday train chest, back, shoulders and arms. The A and B days use different lifts for the same muscles.</li>
         <li><strong>Every set is as many reps as possible</strong> with good form. Stop when you doubt you can finish the next rep. The rep numbers in grey are guides, not limits.</li>
         <li><strong>Set 1 decides progress.</strong> Each lift has a goal. Hit or beat it on set 1 and all sets go up by one step next session. Miss it and keep the weight; beat your reps on sets 2 and 3 instead.</li>
         <li><strong>The drop is set by the lift:</strong> 10% for squats, deadlifts, rows and pulldowns; 5% for bench and overhead press; 10% for accessories.</li>
@@ -218,41 +219,48 @@ details.how li{margin:5px 0}
 <script>
 var WU_SQUAT = [[.4,6],[.5,5],[.67,3]];
 var WU_MAIN = [[.5,5],[.67,3]];
-var DAYS = [
-  {key:"legs", tab:"Mon", name:"Legs", ex:[
-    {id:"squat", n:"Back squat", t:"bb", w:70, d:.1, g:6, r:[6,8,10], wu:WU_SQUAT},
-    {id:"rdl", n:"Romanian deadlift", t:"bb", w:60, d:.1, g:8, r:[8,10,12], wu:WU_MAIN},
-    {id:"press", n:"Leg press", t:"mc", w:120, d:.1, g:8, r:[8,10,12]},
-    {id:"lunge", n:"Walking lunges", s:"Dumbbell in each hand, reps per leg", t:"db", w:12, d:.15, g:8, r:[8,10,12]},
-    {id:"curl", n:"Leg curl", t:"mc", w:35, d:.1, g:10, r:[10,12,15]},
-    {id:"calf", n:"Standing calf raise", t:"mc", w:60, d:.1, g:10, r:[10,12,15]}
-  ]},
-  {key:"back", tab:"Tue", name:"Back & biceps", ex:[
-    {id:"row", n:"Barbell row", t:"bb", w:50, d:.1, g:8, r:[8,10,12], wu:WU_MAIN},
-    {id:"pulldown", n:"Lat pulldown", s:"Switch to chin-ups once you can do 6 with bodyweight", t:"mc", w:55, d:.1, g:8, r:[8,10,12], wu:[[.5,6]]},
-    {id:"crow", n:"Seated cable row", t:"mc", w:50, d:.1, g:10, r:[10,12,14]},
-    {id:"bext", n:"Back extension", s:"Hold a plate, finish with bodyweight", t:"pl", w:10, d:.5, g:10, r:[10,12,15]},
-    {id:"bbcurl", n:"Barbell curl", t:"bb", w:25, d:.1, g:8, r:[8,10,12]},
-    {id:"hammer", n:"Hammer curl", s:"Per dumbbell", t:"db", w:12, d:.15, g:8, r:[8,10,12]}
-  ]},
-  {key:"chest", tab:"Thu", name:"Chest & triceps", ex:[
-    {id:"bench", n:"Bench press", t:"bb", w:60, d:.05, g:6, r:[6,7,8], wu:WU_MAIN},
-    {id:"incline", n:"Incline dumbbell press", s:"Per dumbbell", t:"db", w:20, d:.1, g:8, r:[8,10,12]},
-    {id:"cgbench", n:"Close-grip bench press", t:"bb", w:45, d:.05, g:8, r:[8,9,10]},
-    {id:"fly", n:"Cable fly", s:"Per side", t:"mc", w:12.5, d:.2, g:10, r:[10,12,15]},
-    {id:"push", n:"Triceps rope pushdown", t:"mc", w:25, d:.1, g:10, r:[10,12,15]},
-    {id:"plank", n:"Plank", t:"flat", f:"3 sets of 45 to 60 seconds", sets:3}
-  ]},
-  {key:"shoulders", tab:"Fri", name:"Shoulders & arms", ex:[
-    {id:"ohp", n:"Overhead press", t:"bb", w:40, d:.05, g:6, r:[6,7,8], wu:WU_MAIN},
-    {id:"lat", n:"Lateral raise", s:"Per dumbbell", t:"db", w:8, d:.2, g:10, r:[10,12,15]},
-    {id:"face", n:"Face pull", t:"mc", w:25, d:.1, g:10, r:[10,12,15]},
-    {id:"shrug", n:"Dumbbell shrug", s:"Per dumbbell", t:"db", w:24, d:.1, g:8, r:[8,10,12]},
-    {id:"ez", n:"EZ-bar curl", s:"Superset: alternate with the next move, 60 to 90 s between", t:"bb", w:20, d:.1, g:8, r:[8,10,12]},
-    {id:"ohext", n:"Overhead triceps extension", s:"One dumbbell, both hands", t:"db", w:16, d:.1, g:8, r:[8,10,12]},
-    {id:"knee", n:"Hanging knee raise", t:"flat", f:"3 sets of 12", sets:3}
-  ]}
+// Every exercise once, with the muscle section Freestyle files it under.
+// Ids carry weights and history, so keep them stable.
+var EX_LIST = [
+  {id:"squat", m:"legs", n:"Back squat", t:"bb", w:70, d:.1, g:6, r:[6,8,10], wu:WU_SQUAT},
+  {id:"rdl", m:"legs", n:"Romanian deadlift", t:"bb", w:60, d:.1, g:8, r:[8,10,12], wu:WU_MAIN},
+  {id:"press", m:"legs", n:"Leg press", t:"mc", w:120, d:.1, g:8, r:[8,10,12]},
+  {id:"lunge", m:"legs", n:"Walking lunges", s:"Dumbbell in each hand, reps per leg", t:"db", w:12, d:.15, g:8, r:[8,10,12]},
+  {id:"curl", m:"legs", n:"Leg curl", t:"mc", w:35, d:.1, g:10, r:[10,12,15]},
+  {id:"calf", m:"legs", n:"Standing calf raise", t:"mc", w:60, d:.1, g:10, r:[10,12,15]},
+  {id:"row", m:"back", n:"Barbell row", t:"bb", w:50, d:.1, g:8, r:[8,10,12], wu:WU_MAIN},
+  {id:"pulldown", m:"back", n:"Lat pulldown", s:"Switch to chin-ups once you can do 6 with bodyweight", t:"mc", w:55, d:.1, g:8, r:[8,10,12], wu:[[.5,6]]},
+  {id:"crow", m:"back", n:"Seated cable row", t:"mc", w:50, d:.1, g:10, r:[10,12,14]},
+  {id:"bext", m:"back", n:"Back extension", s:"Hold a plate, finish with bodyweight", t:"pl", w:10, d:.5, g:10, r:[10,12,15]},
+  {id:"bench", m:"chest", n:"Bench press", t:"bb", w:60, d:.05, g:6, r:[6,7,8], wu:WU_MAIN},
+  {id:"incline", m:"chest", n:"Incline dumbbell press", s:"Per dumbbell", t:"db", w:20, d:.1, g:8, r:[8,10,12]},
+  {id:"fly", m:"chest", n:"Cable fly", s:"Per side", t:"mc", w:12.5, d:.2, g:10, r:[10,12,15]},
+  {id:"ohp", m:"shoulders", n:"Overhead press", t:"bb", w:40, d:.05, g:6, r:[6,7,8], wu:WU_MAIN},
+  {id:"lat", m:"shoulders", n:"Lateral raise", s:"Per dumbbell", t:"db", w:8, d:.2, g:10, r:[10,12,15]},
+  {id:"face", m:"shoulders", n:"Face pull", t:"mc", w:25, d:.1, g:10, r:[10,12,15]},
+  {id:"shrug", m:"shoulders", n:"Dumbbell shrug", s:"Per dumbbell", t:"db", w:24, d:.1, g:8, r:[8,10,12]},
+  {id:"bbcurl", m:"arms", n:"Barbell curl", t:"bb", w:25, d:.1, g:8, r:[8,10,12]},
+  {id:"ez", m:"arms", n:"EZ-bar curl", s:"Superset: alternate with the next move, 60 to 90 s between", t:"bb", w:20, d:.1, g:8, r:[8,10,12]},
+  {id:"hammer", m:"arms", n:"Hammer curl", s:"Per dumbbell", t:"db", w:12, d:.15, g:8, r:[8,10,12]},
+  {id:"push", m:"arms", n:"Triceps rope pushdown", t:"mc", w:25, d:.1, g:10, r:[10,12,15]},
+  {id:"ohext", m:"arms", n:"Overhead triceps extension", s:"One dumbbell, both hands", t:"db", w:16, d:.1, g:8, r:[8,10,12]},
+  {id:"cgbench", m:"arms", n:"Close-grip bench press", t:"bb", w:45, d:.05, g:8, r:[8,9,10]},
+  {id:"plank", m:"core", n:"Plank", t:"flat", f:"3 sets of 45 to 60 seconds", sets:3},
+  {id:"knee", m:"core", n:"Hanging knee raise", t:"flat", f:"3 sets of 12", sets:3}
 ];
+var EX = {}; EX_LIST.forEach(function(e){ EX[e.id] = e; });
+// Upper/lower: every muscle twice a week. Lower on Mon and Thu, upper on Tue and Fri.
+var DAYS = [
+  {key:"lowerA", tab:"Mon", name:"Lower A: squat", ex:["squat","lunge","curl","calf","plank"]},
+  {key:"upperA", tab:"Tue", name:"Upper A: bench and row", ex:["bench","row","fly","lat","bbcurl","push"]},
+  {key:"lowerB", tab:"Thu", name:"Lower B: hinge", ex:["rdl","press","bext","calf","knee"]},
+  {key:"upperB", tab:"Fri", name:"Upper B: press and pulldown", ex:["ohp","pulldown","incline","crow","face","ez","ohext"]}
+].map(function(d){ d.ex = d.ex.map(function(id){ return EX[id]; }); return d; });
+// Freestyle sections, by muscle
+var SECTIONS = [
+  {key:"legs", name:"Legs"}, {key:"back", name:"Back"}, {key:"chest", name:"Chest"},
+  {key:"shoulders", name:"Shoulders"}, {key:"arms", name:"Arms"}, {key:"core", name:"Core"}
+].map(function(sec){ sec.ex = EX_LIST.filter(function(e){ return e.m === sec.key; }); return sec; });
 var INC = {bb:2.5, mc:2.5, db:2, pl:5};
 // Alternatives if the primary machine or station is taken. Each keeps its own weights and history.
 var ALTS = {
@@ -487,9 +495,9 @@ function el(tag, cls, html){ var e = document.createElement(tag); if(cls) e.clas
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function nSets(ex){ return ex.t === "flat" ? ex.sets : ex.r.length; }
 function getLog(ex){ if(!state.log[ex.id]) state.log[ex.id] = []; return state.log[ex.id]; }
-function findEx(id){ for(var d=0; d<DAYS.length; d++) for(var i=0;i<DAYS[d].ex.length;i++){ var vs = variants(DAYS[d].ex[i]); for(var k=0;k<vs.length;k++) if(vs[k].id === id) return vs[k]; } return null; }
+function findEx(id){ for(var i=0;i<EX_LIST.length;i++){ var vs = variants(EX_LIST[i]); for(var k=0;k<vs.length;k++) if(vs[k].id === id) return vs[k]; } return null; }
 
-function allEx(){ return DAYS.reduce(function(a, d){ return a.concat(d.ex); }, []); }
+function allEx(){ return EX_LIST.slice(); }
 function dayEx(d){ return d === FREE_TAB ? allEx() : DAYS[d].ex; }
 function countEx(slots){
   var total = 0, done = 0;
@@ -512,7 +520,7 @@ function renderTabs(){
 }
 function updateDayCount(){
   var c = countDay(state.tab), s = document.getElementById("daycount"); if(s) s.textContent = c.done + " of " + c.total + " sets logged";
-  if(state.tab === FREE_TAB) DAYS.forEach(paintGroup);
+  if(state.tab === FREE_TAB) SECTIONS.forEach(paintGroup);
 }
 function paintGroup(d){
   var g = document.getElementById("grp-" + d.key); if(!g) return;
@@ -628,8 +636,8 @@ function renderFree(){
   head.appendChild(el("h2", null, FREE.name));
   var cnt = el("span", null, c.done + " of " + c.total + " sets logged"); cnt.id = "daycount";
   head.appendChild(cnt); main.appendChild(head);
-  main.appendChild(el("p", "freeintro", "Every exercise in the plan, by section. Open the sections you want, log what you do, then tap Finish session. Weights, swaps and progress are shared with the plan days."));
-  DAYS.forEach(function(d){
+  main.appendChild(el("p", "freeintro", "Every exercise, by muscle, including a few that aren’t in the weekly plan. Open the sections you want, log what you do, then tap Finish session. Weights, swaps and progress are shared with the plan days."));
+  SECTIONS.forEach(function(d){
     var g = el("details", "grp"); g.id = "grp-" + d.key; g.open = !!openGroups[d.key];
     var sum = el("summary"); sum.appendChild(el("b", null, esc(d.name))); sum.appendChild(el("span"));
     g.appendChild(sum);
@@ -685,7 +693,7 @@ function renderLog(){
     });
     if(Object.keys(first).length){
       var pc = el("section", "ex"); var h = el("h3", null, "Top set progress"); h.style.margin = "0 0 4px"; pc.appendChild(h);
-      var allVars = []; DAYS.forEach(function(d){ d.ex.forEach(function(slot){ allVars = allVars.concat(variants(slot)); }); });
+      var allVars = []; EX_LIST.forEach(function(slot){ allVars = allVars.concat(variants(slot)); });
       allVars.forEach(function(ex){
         if(!first[ex.id]) return;
         var f = first[ex.id], l = latest[ex.id], dw = Math.round((l.w - f.w)*10)/10;
