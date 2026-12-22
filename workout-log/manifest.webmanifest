@@ -1,7 +1,7 @@
 {
   "name": "Workout Log",
   "short_name": "Workout",
-  "description": "Four-day reverse pyramid plan and training log",
+  "description": "Upper/lower reverse pyramid plan and training log",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
